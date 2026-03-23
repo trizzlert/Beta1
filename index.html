@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledgr — Invoice Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0E0F11;
+  --surface:#16181C;
+  --surface2:#1E2026;
+  --surface3:#262930;
+  --border:#2E3138;
+  --border2:#3A3E48;
+  --text:#F0F1F3;
+  --text2:#9CA3AF;
+  --text3:#6B7280;
+  --gold:#D4A843;
+  --gold2:#F0C96A;
+  --gold-bg:rgba(212,168,67,0.1);
+  --green:#34C58A;
+  --green-bg:rgba(52,197,138,0.1);
+  --red:#F56565;
+  --red-bg:rgba(245,101,101,0.1);
+  --blue:#60A5FA;
+  --blue-bg:rgba(96,165,250,0.1);
+  --radius:8px;
+  --radius2:12px;
+  --radius3:16px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+button{cursor:pointer;font-family:'DM Sans',sans-serif;border:none;outline:none}
+input,textarea,select{font-family:'DM Sans',sans-serif;outline:none;border:none}
+
+/* SCREENS */
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex}
+
+/* ====== SIGN IN ====== */
+#screen-signin{align-items:center;justify-content:center;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+.signin-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:48px 48px;opacity:0.4}
+.signin-card{position:relative;z-index:2;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius3);padding:48px;width:420px;text-align:center}
+.signin-logo{font-family:'Instrument Serif',serif;font-size:36px;color:var(--gold);letter-spacing:-1px;margin-bottom:8px}
+.signin-sub{color:var(--text2);font-size:14px;margin-bottom:36px;font-weight:300}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:14px;font-weight:500;transition:all .2s;margin-bottom:20px}
+.btn-google:hover{background:var(--surface3);border-color:var(--gold)}
+.btn-google svg{width:18px;height:18px;flex-shrink:0}
+.signin-divider{display:flex;align-items:center;gap:12px;margin-bottom:20px;color:var(--text3);font-size:12px}
+.signin-divider::before,.signin-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.btn-email-signin{width:100%;padding:14px;background:var(--gold);border-radius:var(--radius);color:#0E0F11;font-size:14px;font-weight:500;transition:all .2s}
+.btn-email-signin:hover{background:var(--gold2)}
+.signin-terms{margin-top:24px;font-size:12px;color:var(--text3);line-height:1.6}
+.signin-terms span{color:var(--gold);cursor:pointer}
+
+/* ====== APP SHELL ====== */
+#screen-app{flex-direction:row}
+.sidebar{width:220px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 0}
+.sidebar-logo{font-family:'Instrument Serif',serif;font-size:26px;color:var(--gold);padding:0 20px 24px;letter-spacing:-0.5px}
+.sidebar-logo span{font-size:11px;color:var(--text3);display:block;font-family:'DM Sans',sans-serif;font-style:normal;letter-spacing:0.5px;text-transform:uppercase;margin-top:-4px}
+.nav-section{padding:0 12px;margin-bottom:4px}
+.nav-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;padding:0 8px;margin-bottom:6px;margin-top:16px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:var(--radius);color:var(--text2);font-size:13px;cursor:pointer;transition:all .15s;user-select:none}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--gold-bg);color:var(--gold)}
+.nav-item .icon{width:16px;height:16px;flex-shrink:0;opacity:0.7}
+.nav-item.active .icon{opacity:1}
+.sidebar-bottom{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--gold-bg);border:1px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--gold);flex-shrink:0}
+.user-name{font-size:13px;color:var(--text);font-weight:500}
+.user-email{font-size:11px;color:var(--text3)}
+
+.main-content{flex:1;overflow-y:auto;background:var(--bg)}
+
+/* ====== TOPBAR ====== */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:10}
+.topbar-title{font-family:'Instrument Serif',serif;font-size:22px;color:var(--text)}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.btn-primary{padding:9px 18px;background:var(--gold);border-radius:var(--radius);color:#0E0F11;font-size:13px;font-weight:500;transition:all .2s}
+.btn-primary:hover{background:var(--gold2)}
+.btn-secondary{padding:9px 18px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:13px;font-weight:400;transition:all .2s}
+.btn-secondary:hover{background:var(--surface3)}
+.btn-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer;transition:all .2s}
+.btn-icon:hover{color:var(--text);border-color:var(--border2)}
+
+/* ====== PAGE PANES ====== */
+.pane{display:none;padding:28px}
+.pane.active{display:block}
+
+/* ====== DASHBOARD ====== */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:18px}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+.stat-value{font-family:'DM Mono',monospace;font-size:24px;color:var(--text);font-weight:500}
+.stat-change{font-size:11px;margin-top:4px}
+.stat-change.up{color:var(--green)}
+.stat-change.down{color:var(--red)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:20px}
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.section-title{font-size:13px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px}
+.invoice-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.invoice-row:last-child{border-bottom:none}
+.inv-id{font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)}
+.inv-client{font-size:13px;color:var(--text);font-weight:400}
+.inv-amount{font-family:'DM Mono',monospace;font-size:13px;color:var(--text)}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.badge-paid{background:var(--green-bg);color:var(--green)}
+.badge-pending{background:var(--gold-bg);color:var(--gold)}
+.badge-overdue{background:var(--red-bg);color:var(--red)}
+.badge-draft{background:var(--surface3);color:var(--text3)}
+.activity-row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.activity-row:last-child{border-bottom:none}
+.act-dot{width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:5px;flex-shrink:0}
+.act-text{font-size:12px;color:var(--text2);line-height:1.5}
+.act-time{font-size:11px;color:var(--text3)}
+
+/* ====== CONNECT ====== */
+.connect-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.connect-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:20px;transition:all .2s;cursor:pointer}
+.connect-card:hover{border-color:var(--border2)}
+.connect-card.connected{border-color:var(--green);background:rgba(52,197,138,0.04)}
+.connect-icon{width:44px;height:44px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:14px;background:var(--surface2)}
+.connect-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px}
+.connect-desc{font-size:12px;color:var(--text3);line-height:1.5;margin-bottom:14px}
+.connect-status{display:flex;align-items:center;gap:6px;font-size:12px}
+.status-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.status-dot.on{background:var(--green)}
+.status-dot.off{background:var(--text3)}
+
+/* ====== COLLECT ====== */
+.collect-tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--surface);padding:4px;border-radius:var(--radius);width:fit-content}
+.ctab{padding:7px 16px;border-radius:6px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s;background:none}
+.ctab.active{background:var(--surface3);color:var(--text)}
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--radius2);padding:48px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
+.upload-zone:hover{border-color:var(--gold);background:var(--gold-bg)}
+.upload-icon{font-size:32px;margin-bottom:12px}
+.upload-title{font-size:15px;font-weight:500;color:var(--text);margin-bottom:6px}
+.upload-sub{font-size:13px;color:var(--text3)}
+.paste-area{width:100%;min-height:160px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:16px;color:var(--text);font-size:13px;resize:vertical;line-height:1.6}
+.paste-area:focus{border-color:var(--gold)}
+.mic-btn{display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px;background:var(--surface);border-radius:var(--radius2);border:1px solid var(--border);cursor:pointer;transition:all .2s;width:100%;max-width:320px;margin:0 auto}
+.mic-btn:hover{border-color:var(--gold)}
+.mic-circle{width:72px;height:72px;border-radius:50%;background:var(--gold-bg);border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:28px}
+.manual-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;max-width:520px}
+.form-row{margin-bottom:16px}
+.form-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;color:var(--text);font-size:13px;transition:border .15s}
+.form-input:focus{border-color:var(--gold)}
+.two-col-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ====== CREATE INVOICE ====== */
+.invoice-builder{display:grid;grid-template-columns:1fr 380px;gap:20px}
+.builder-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:24px}
+.builder-preview{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;position:sticky;top:80px}
+.preview-header{text-align:center;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+.preview-logo{font-family:'Instrument Serif',serif;font-size:20px;color:var(--gold)}
+.preview-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.preview-num{font-family:'DM Mono',monospace;font-size:13px;color:var(--text)}
+.line-items{margin:16px 0}
+.line-item-row{display:grid;grid-template-columns:1fr 60px 80px 80px;gap:8px;margin-bottom:8px;align-items:center}
+.line-item-row.header{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+.li-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;color:var(--text);font-size:13px;width:100%}
+.li-input:focus{border-color:var(--gold);outline:none}
+.add-line-btn{font-size:12px;color:var(--gold);background:none;display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:8px}
+.invoice-total{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-top:1px solid var(--border);margin-top:12px}
+.total-row{display:flex;justify-content:space-between;font-size:13px;color:var(--text2)}
+.total-row.grand{color:var(--text);font-weight:500;font-size:15px;padding-top:6px;border-top:1px solid var(--border)}
+.ai-banner{background:linear-gradient(135deg,rgba(212,168,67,0.12),rgba(96,165,250,0.08));border:1px solid var(--gold);border-radius:var(--radius2);padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px}
+.ai-icon{font-size:22px;flex-shrink:0}
+.ai-text{font-size:13px;color:var(--text2);line-height:1.5}
+.ai-text strong{color:var(--gold);font-weight:500}
+
+/* ====== EXPORT ====== */
+.export-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.export-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:22px;cursor:pointer;transition:all .2s;text-align:center}
+.export-card:hover{border-color:var(--gold);background:var(--gold-bg)}
+.export-card-icon{font-size:28px;margin-bottom:10px}
+.export-card-name{font-size:14px;font-weight:500;color:var(--text);margin-bottom:4px}
+.export-card-desc{font-size:12px;color:var(--text3)}
+
+/* ====== SEND EMAIL ====== */
+.email-composer{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;max-width:680px}
+.email-field{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.email-field-label{font-size:12px;color:var(--text3);width:50px;flex-shrink:0;text-transform:uppercase;letter-spacing:0.5px}
+.email-field-input{flex:1;background:none;color:var(--text);font-size:13px}
+.email-body{min-height:140px;background:none;width:100%;color:var(--text);font-size:13px;line-height:1.7;margin-top:14px;resize:none}
+.email-attachment{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;width:fit-content;margin-top:12px}
+.email-att-icon{font-size:16px}
+.email-att-name{font-size:12px;color:var(--text2)}
+.email-att-size{font-size:11px;color:var(--text3)}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--surface3);border:1px solid var(--border2);border-radius:var(--radius);padding:12px 18px;font-size:13px;color:var(--text);z-index:100;display:none;align-items:center;gap:10px}
+.toast.show{display:flex}
+.toast-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+
+/* MOBILE */
+@media(max-width:900px){
+  .sidebar{display:none}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .two-col,.connect-grid,.export-grid{grid-template-columns:1fr}
+  .invoice-builder{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- SIGN IN -->
+<div id="screen-signin" class="screen active">
+  <div class="signin-grid"></div>
+  <div class="signin-card">
+    <div class="signin-logo">Ledgr</div>
+    <p class="signin-sub">Invoice management for modern businesses</p>
+    <button class="btn-google" onclick="goToApp()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      Continue with Google
+    </button>
+    <div class="signin-divider">or</div>
+    <button class="btn-email-signin" onclick="goToApp()">Sign in with Email</button>
+    <p class="signin-terms">By continuing you agree to our <span>Terms of Service</span> and <span>Privacy Policy</span></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="screen-app" class="screen">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">Ledgr <span>Invoice Suite</span></div>
+    <div class="nav-section">
+      <div class="nav-item active" onclick="showPane('dashboard',this)">
+        <svg class="icon" fill="none" viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-label">Manage</div>
+      <div class="nav-item" onclick="showPane('connect',this)">
+        <svg class="icon" fill="none" viewBox="0 0 16 16"><circle cx="4" cy="8" r="2.5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="4" r="2.5" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 7l3-2M6.5 9l3 2" stroke="currentColor" stroke-width="1.5"/></svg>
+        Connect
+      </div>
+      <div class="nav-item" onclick="showPane('collect',this)">
+        <svg class="icon" fill="none" viewBox="0 0 16 16"><path d="M8 1v10M5 8l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 12v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Collect Invoices
+      </div>
+      <div class="nav-item" onclick="showPane('create',this)">
+        <svg class="icon" fill="none" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Create Invoice
+      </div>
+      <div class="nav-label">Actions</div>
+      <div class="nav-item" onclick="showPane('export',this)">
+        <svg class="icon" fill="none" viewBox="0 0 16 16"><path d="M8 11V1M5 4L8 1l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M2 12v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Export
+      </div>
+      <div class="nav-item" onclick="showPane('send',this)">
+        <svg class="icon" fill="none" viewBox="0 0 16 16"><path d="M14 2L1 7l5 3 8-8zM6 10l1 4 2-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Send to Client
+      </div>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="user-pill">
+        <div class="avatar">JD</div>
+        <div>
+          <div class="user-name">Jamie Doe</div>
+          <div class="user-email">jamie@studio.co</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+
+    <!-- DASHBOARD -->
+    <div id="pane-dashboard" class="pane active">
+      <div class="topbar">
+        <div class="topbar-title">Dashboard</div>
+        <div class="topbar-actions">
+          <button class="btn-secondary" onclick="showPane('collect',document.querySelector('[onclick*=collect]'))">Import Invoice</button>
+          <button class="btn-primary" onclick="showPane('create',document.querySelector('[onclick*=create]'))">+ New Invoice</button>
+        </div>
+      </div>
+      <div style="padding:28px">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value">$48,250</div><div class="stat-change up">↑ 12.4% this month</div></div>
+          <div class="stat-card"><div class="stat-label">Outstanding</div><div class="stat-value">$9,640</div><div class="stat-change down">3 invoices pending</div></div>
+          <div class="stat-card"><div class="stat-label">Paid This Month</div><div class="stat-value">$22,100</div><div class="stat-change up">↑ 8 invoices</div></div>
+          <div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value">$2,300</div><div class="stat-change down">2 overdue</div></div>
+        </div>
+        <div class="two-col">
+          <div class="section-card">
+            <div class="section-header"><span class="section-title">Recent Invoices</span><span style="font-size:12px;color:var(--gold);cursor:pointer">View all →</span></div>
+            <div class="invoice-row"><div><div class="inv-id">#INV-0042</div><div class="inv-client">Acme Corp</div></div><div style="text-align:right"><div class="inv-amount">$4,200</div><span class="badge badge-paid">Paid</span></div></div>
+            <div class="invoice-row"><div><div class="inv-id">#INV-0041</div><div class="inv-client">Bright Media</div></div><div style="text-align:right"><div class="inv-amount">$1,800</div><span class="badge badge-pending">Pending</span></div></div>
+            <div class="invoice-row"><div><div class="inv-id">#INV-0040</div><div class="inv-client">NovaLabs Inc.</div></div><div style="text-align:right"><div class="inv-amount">$6,500</div><span class="badge badge-overdue">Overdue</span></div></div>
+            <div class="invoice-row"><div><div class="inv-id">#INV-0039</div><div class="inv-client">Pixel Studio</div></div><div style="text-align:right"><div class="inv-amount">$950</div><span class="badge badge-paid">Paid</span></div></div>
+            <div class="invoice-row"><div><div class="inv-id">#INV-0038</div><div class="inv-client">Foundry Works</div></div><div style="text-align:right"><div class="inv-amount">$3,100</div><span class="badge badge-draft">Draft</span></div></div>
+          </div>
+          <div class="section-card">
+            <div class="section-header"><span class="section-title">Activity</span></div>
+            <div class="activity-row"><div class="act-dot"></div><div><div class="act-text">Payment received from <strong>Acme Corp</strong> — $4,200</div><div class="act-time">2 hours ago</div></div></div>
+            <div class="activity-row"><div class="act-dot" style="background:var(--blue)"></div><div><div class="act-text">Invoice #INV-0041 sent to <strong>Bright Media</strong></div><div class="act-time">Yesterday</div></div></div>
+            <div class="activity-row"><div class="act-dot" style="background:var(--red)"></div><div><div class="act-text"><strong>NovaLabs</strong> invoice is 7 days overdue</div><div class="act-time">3 days ago</div></div></div>
+            <div class="activity-row"><div class="act-dot" style="background:var(--green)"></div><div><div class="act-text">QuickBooks sync completed — 12 records</div><div class="act-time">4 days ago</div></div></div>
+            <div class="activity-row"><div class="act-dot"></div><div><div class="act-text">New invoice imported from Gmail</div><div class="act-time">5 days ago</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONNECT -->
+    <div id="pane-connect" class="pane">
+      <div class="topbar"><div class="topbar-title">Connect Integrations</div></div>
+      <div style="padding:28px">
+        <p style="color:var(--text2);font-size:14px;margin-bottom:24px;line-height:1.6">Link your accounts to automatically sync invoices, transactions, and contacts.</p>
+        <div class="connect-grid">
+          <div class="connect-card connected" onclick="showToast('Gmail already connected')">
+            <div class="connect-icon">📧</div>
+            <div class="connect-name">Gmail</div>
+            <div class="connect-desc">Auto-import invoices and bills from your inbox.</div>
+            <div class="connect-status"><div class="status-dot on"></div><span style="color:var(--green);font-size:12px">Connected</span></div>
+          </div>
+          <div class="connect-card" onclick="showToast('QuickBooks connected!')">
+            <div class="connect-icon">📊</div>
+            <div class="connect-name">QuickBooks</div>
+            <div class="connect-desc">Two-way sync of invoices and accounting data.</div>
+            <div class="connect-status"><div class="status-dot off"></div><span style="color:var(--text3);font-size:12px">Not connected — click to connect</span></div>
+          </div>
+          <div class="connect-card" onclick="showToast('Google Sheets connected!')">
+            <div class="connect-icon">📋</div>
+            <div class="connect-name">Google Sheets</div>
+            <div class="connect-desc">Export invoices and reports to spreadsheets.</div>
+            <div class="connect-status"><div class="status-dot off"></div><span style="color:var(--text3);font-size:12px">Not connected — click to connect</span></div>
+          </div>
+          <div class="connect-card" onclick="showToast('Excel / OneDrive connected!')">
+            <div class="connect-icon">📁</div>
+            <div class="connect-name">Excel / OneDrive</div>
+            <div class="connect-desc">Sync invoice data with Microsoft Excel files.</div>
+            <div class="connect-status"><div class="status-dot off"></div><span style="color:var(--text3);font-size:12px">Not connected — click to connect</span></div>
+          </div>
+          <div class="connect-card" onclick="showToast('Bank account linked!')">
+            <div class="connect-icon">🏦</div>
+            <div class="connect-name">Bank Account</div>
+            <div class="connect-desc">Match payments to invoices automatically via Plaid.</div>
+            <div class="connect-status"><div class="status-dot off"></div><span style="color:var(--text3);font-size:12px">Not connected — click to connect</span></div>
+          </div>
+          <div class="connect-card" onclick="showToast('Stripe connected!')">
+            <div class="connect-icon">💳</div>
+            <div class="connect-name">Stripe</div>
+            <div class="connect-desc">Pull payment history and reconcile invoices.</div>
+            <div class="connect-status"><div class="status-dot off"></div><span style="color:var(--text3);font-size:12px">Not connected — click to connect</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLLECT INVOICES -->
+    <div id="pane-collect" class="pane">
+      <div class="topbar"><div class="topbar-title">Collect Invoices</div></div>
+      <div style="padding:28px">
+        <div class="collect-tabs">
+          <button class="ctab active" onclick="switchCollectTab('email',this)">From Email</button>
+          <button class="ctab" onclick="switchCollectTab('paste',this)">Paste Text</button>
+          <button class="ctab" onclick="switchCollectTab('image',this)">Image / Scan</button>
+          <button class="ctab" onclick="switchCollectTab('voice',this)">Voice</button>
+          <button class="ctab" onclick="switchCollectTab('manual',this)">Manual Entry</button>
+        </div>
+
+        <div id="ctab-email">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;max-width:600px">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+              <div style="width:36px;height:36px;background:var(--green-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px">📧</div>
+              <div><div style="font-size:14px;font-weight:500">Gmail — Connected</div><div style="font-size:12px;color:var(--text3)">Last synced 2 hours ago · 3 new invoices found</div></div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:16px">
+              <div style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Detected in inbox</div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface2);padding:12px;border-radius:var(--radius);border:1px solid var(--border)">
+                  <div><div style="font-size:13px;font-weight:500">Invoice from AWS</div><div style="font-size:11px;color:var(--text3)">Amazon Web Services · Today 9:04 AM</div></div>
+                  <div style="display:flex;gap:8px"><span class="badge badge-pending">$238.40</span><button class="btn-primary" style="padding:6px 12px;font-size:12px" onclick="showToast('Invoice imported from Gmail!')">Import</button></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--surface2);padding:12px;border-radius:var(--radius);border:1px solid var(--border)">
+                  <div><div style="font-size:13px;font-weight:500">Figma Annual Renewal</div><div style="font-size:11px;color:var(--text3)">Figma Inc · Yesterday 3:17 PM</div></div>
+                  <div style="display:flex;gap:8px"><span class="badge badge-pending">$576.00</span><button class="btn-primary" style="padding:6px 12px;font-size:12px" onclick="showToast('Invoice imported from Gmail!')">Import</button></div>
+                </div>
+              </div>
+              <button class="btn-secondary" style="width:100%;margin-top:14px;padding:10px" onclick="showToast('Syncing Gmail now...')">↺ Sync Gmail Now</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ctab-paste" style="display:none">
+          <div style="max-width:600px">
+            <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Paste the full email or invoice text below. We'll extract the details automatically.</p>
+            <textarea class="paste-area form-input" placeholder="Paste email content or invoice text here...&#10;&#10;e.g.&#10;From: billing@acme.com&#10;Subject: Invoice #4521 — $1,200.00 due Nov 15&#10;..."></textarea>
+            <button class="btn-primary" style="margin-top:12px;padding:10px 24px" onclick="showToast('Invoice details extracted!')">Extract Invoice →</button>
+          </div>
+        </div>
+
+        <div id="ctab-image" style="display:none">
+          <div style="max-width:600px">
+            <div class="upload-zone" onclick="showToast('Image processed — invoice data extracted!')">
+              <div class="upload-icon">🖼️</div>
+              <div class="upload-title">Drop an image or PDF here</div>
+              <div class="upload-sub">Supports JPG, PNG, PDF · AI extracts vendor, amount, due date</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ctab-voice" style="display:none">
+          <button class="mic-btn" onclick="showToast('Listening... Tap again to stop.')">
+            <div class="mic-circle">🎙️</div>
+            <div style="font-size:14px;font-weight:500;color:var(--text)">Tap to Record</div>
+            <div style="font-size:12px;color:var(--text3)">Dictate invoice details aloud</div>
+          </button>
+        </div>
+
+        <div id="ctab-manual" style="display:none">
+          <div class="manual-form">
+            <div class="form-row"><div class="form-label">Vendor Name</div><input type="text" class="form-input" placeholder="e.g. Acme Corp" /></div>
+            <div class="two-col-form">
+              <div class="form-row"><div class="form-label">Amount</div><input type="text" class="form-input" placeholder="$0.00" /></div>
+              <div class="form-row"><div class="form-label">Due Date</div><input type="date" class="form-input" /></div>
+            </div>
+            <div class="form-row"><div class="form-label">Invoice Number</div><input type="text" class="form-input" placeholder="e.g. INV-0099" /></div>
+            <div class="form-row"><div class="form-label">Notes</div><textarea class="form-input" rows="3" placeholder="Optional notes..."></textarea></div>
+            <button class="btn-primary" style="width:100%;padding:11px;margin-top:4px" onclick="showToast('Invoice saved!')">Save Invoice</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CREATE INVOICE -->
+    <div id="pane-create" class="pane">
+      <div class="topbar">
+        <div class="topbar-title">Create Invoice</div>
+        <div class="topbar-actions">
+          <button class="btn-secondary" onclick="showToast('Saved as draft!')">Save Draft</button>
+          <button class="btn-primary" onclick="showPane('send',document.querySelector('[onclick*=send]'))">Send Invoice →</button>
+        </div>
+      </div>
+      <div style="padding:28px">
+        <div class="ai-banner">
+          <div class="ai-icon">✦</div>
+          <div class="ai-text"><strong>AI Invoice Builder:</strong> Describe what you did and we'll fill out the invoice — "3 days of UI design for Acme Corp at $800/day, net 30"</div>
+          <button class="btn-primary" style="flex-shrink:0;white-space:nowrap" onclick="showToast('AI generating invoice...')">Generate with AI</button>
+        </div>
+        <div class="invoice-builder">
+          <div class="builder-form">
+            <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px">Invoice Details</div>
+            <div class="two-col-form" style="margin-bottom:14px">
+              <div class="form-row"><div class="form-label">Invoice #</div><input type="text" class="form-input" value="INV-0043" /></div>
+              <div class="form-row"><div class="form-label">Date</div><input type="date" class="form-input" /></div>
+            </div>
+            <div class="form-row" style="margin-bottom:14px"><div class="form-label">Bill To</div><input type="text" class="form-input" placeholder="Client name or company" /></div>
+            <div class="form-row" style="margin-bottom:20px"><div class="form-label">Client Email</div><input type="email" class="form-input" placeholder="client@company.com" /></div>
+            <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Line Items</div>
+            <div class="line-items">
+              <div class="line-item-row header"><span>Description</span><span>Qty</span><span>Rate</span><span>Total</span></div>
+              <div class="line-item-row"><input class="li-input" placeholder="Service description" oninput="calcTotal()" /><input class="li-input" type="number" value="1" oninput="calcTotal()" id="qty1" /><input class="li-input" type="number" placeholder="0.00" oninput="calcTotal()" id="rate1" /><span id="line1" style="font-family:'DM Mono',monospace;font-size:13px;color:var(--text2)">—</span></div>
+              <div class="line-item-row"><input class="li-input" placeholder="Service description" oninput="calcTotal()" /><input class="li-input" type="number" value="1" oninput="calcTotal()" id="qty2" /><input class="li-input" type="number" placeholder="0.00" oninput="calcTotal()" id="rate2" /><span id="line2" style="font-family:'DM Mono',monospace;font-size:13px;color:var(--text2)">—</span></div>
+              <button class="add-line-btn">+ Add line item</button>
+            </div>
+            <div class="invoice-total">
+              <div class="total-row"><span>Subtotal</span><span id="subtotal" style="font-family:'DM Mono',monospace">$0.00</span></div>
+              <div class="total-row"><span>Tax (10%)</span><span id="tax" style="font-family:'DM Mono',monospace">$0.00</span></div>
+              <div class="total-row grand"><span>Total Due</span><span id="grandtotal" style="font-family:'DM Mono',monospace;color:var(--gold)">$0.00</span></div>
+            </div>
+          </div>
+          <div class="builder-preview">
+            <div class="preview-header">
+              <div class="preview-logo">Ledgr</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:2px">INVOICE</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+              <div><div class="preview-label">Invoice No.</div><div class="preview-num">INV-0043</div></div>
+              <div style="text-align:right"><div class="preview-label">Due Date</div><div class="preview-num">—</div></div>
+            </div>
+            <div style="margin-bottom:16px"><div class="preview-label">Billed To</div><div class="preview-num">—</div></div>
+            <div style="border-top:1px solid var(--border);padding-top:14px">
+              <div style="font-size:11px;color:var(--text3);display:grid;grid-template-columns:1fr auto;gap:4px;margin-bottom:8px"><span>ITEM</span><span>AMOUNT</span></div>
+              <div style="font-size:12px;color:var(--text2);display:grid;grid-template-columns:1fr auto;gap:4px;padding:6px 0;border-bottom:1px solid var(--border)"><span>—</span><span>—</span></div>
+            </div>
+            <div style="margin-top:14px;text-align:right">
+              <div style="font-size:12px;color:var(--text3)">Total Due</div>
+              <div id="preview-total" style="font-family:'DM Mono',monospace;font-size:22px;color:var(--gold);margin-top:4px">$0.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPORT -->
+    <div id="pane-export" class="pane">
+      <div class="topbar"><div class="topbar-title">Export</div></div>
+      <div style="padding:28px">
+        <p style="font-size:14px;color:var(--text2);margin-bottom:24px">Choose a format to export your invoices and financial data.</p>
+        <div class="export-grid">
+          <div class="export-card" onclick="showToast('Downloading Excel file...')">
+            <div class="export-card-icon">📊</div>
+            <div class="export-card-name">Excel (.xlsx)</div>
+            <div class="export-card-desc">Full invoice table with formulas</div>
+          </div>
+          <div class="export-card" onclick="showToast('Downloading CSV file...')">
+            <div class="export-card-icon">📄</div>
+            <div class="export-card-name">CSV</div>
+            <div class="export-card-desc">Universal data export</div>
+          </div>
+          <div class="export-card" onclick="showToast('Exporting to Google Sheets...')">
+            <div class="export-card-icon">📋</div>
+            <div class="export-card-name">Google Sheets</div>
+            <div class="export-card-desc">Live sheet, auto-updated</div>
+          </div>
+          <div class="export-card" onclick="showToast('Syncing to QuickBooks...')">
+            <div class="export-card-icon">🔗</div>
+            <div class="export-card-name">QuickBooks</div>
+            <div class="export-card-desc">Direct accounting sync</div>
+          </div>
+          <div class="export-card" onclick="showToast('Generating PDF...')">
+            <div class="export-card-icon">📑</div>
+            <div class="export-card-name">PDF Invoice</div>
+            <div class="export-card-desc">Branded, print-ready PDF</div>
+          </div>
+          <div class="export-card" onclick="showToast('Exporting JSON data...')">
+            <div class="export-card-icon">⚙️</div>
+            <div class="export-card-name">JSON / API</div>
+            <div class="export-card-desc">Raw data for developers</div>
+          </div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:20px;max-width:500px">
+          <div style="font-size:13px;font-weight:500;margin-bottom:12px">Export Settings</div>
+          <div class="form-row"><div class="form-label">Date Range</div>
+            <select class="form-input" style="background:var(--surface2);color:var(--text);cursor:pointer"><option>This month</option><option>Last 3 months</option><option>This year</option><option>All time</option></select>
+          </div>
+          <div class="form-row"><div class="form-label">Filter by status</div>
+            <select class="form-input" style="background:var(--surface2);color:var(--text);cursor:pointer"><option>All invoices</option><option>Paid only</option><option>Pending only</option><option>Overdue only</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEND EMAIL -->
+    <div id="pane-send" class="pane">
+      <div class="topbar">
+        <div class="topbar-title">Send to Client</div>
+        <div class="topbar-actions">
+          <button class="btn-secondary" onclick="showToast('Saved as draft!')">Save Draft</button>
+          <button class="btn-primary" onclick="showToast('✓ Invoice sent to client!')">Send Now →</button>
+        </div>
+      </div>
+      <div style="padding:28px">
+        <div class="email-composer">
+          <div class="email-field"><span class="email-field-label">To</span><input class="email-field-input" placeholder="client@company.com" /></div>
+          <div class="email-field"><span class="email-field-label">CC</span><input class="email-field-input" placeholder="Optional" /></div>
+          <div class="email-field"><span class="email-field-label">Subject</span><input class="email-field-input" value="Invoice #INV-0043 from Ledgr — $0.00 due" /></div>
+          <textarea class="email-body" placeholder="Hi [Client],&#10;&#10;Please find your invoice attached. Payment is due within 30 days.&#10;&#10;If you have any questions, feel free to reach out.&#10;&#10;Best regards,&#10;Jamie Doe"></textarea>
+          <div class="email-attachment">
+            <span class="email-att-icon">📎</span>
+            <div>
+              <div class="email-att-name">INV-0043.pdf</div>
+              <div class="email-att-size">48 KB · PDF Invoice</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:20px;align-items:center">
+            <button class="btn-primary" onclick="showToast('✓ Invoice sent to client!')" style="padding:11px 28px">Send Invoice</button>
+            <button class="btn-secondary" onclick="showToast('Reminder scheduled for 3 days!')">Schedule Reminder</button>
+            <span style="font-size:12px;color:var(--text3);margin-left:4px">Sent via Gmail integration</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+function goToApp(){
+  document.getElementById('screen-signin').classList.remove('active');
+  document.getElementById('screen-app').classList.add('active');
+}
+function showPane(id,el){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+}
+function switchCollectTab(id,el){
+  document.querySelectorAll('[id^=ctab-]').forEach(t=>t.style.display='none');
+  document.getElementById('ctab-'+id).style.display='block';
+  document.querySelectorAll('.ctab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+function calcTotal(){
+  const q1=parseFloat(document.getElementById('qty1').value)||0;
+  const r1=parseFloat(document.getElementById('rate1').value)||0;
+  const q2=parseFloat(document.getElementById('qty2').value)||0;
+  const r2=parseFloat(document.getElementById('rate2').value)||0;
+  const l1=q1*r1, l2=q2*r2;
+  const sub=l1+l2, tax=sub*0.1, total=sub+tax;
+  document.getElementById('line1').textContent=l1?'$'+l1.toFixed(2):'—';
+  document.getElementById('line2').textContent=l2?'$'+l2.toFixed(2):'—';
+  document.getElementById('subtotal').textContent='$'+sub.toFixed(2);
+  document.getElementById('tax').textContent='$'+tax.toFixed(2);
+  document.getElementById('grandtotal').textContent='$'+total.toFixed(2);
+  document.getElementById('preview-total').textContent='$'+total.toFixed(2);
+}
+let toastTimer;
+function showToast(msg){
+  clearTimeout(toastTimer);
+  const t=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  t.classList.add('show');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+</script>
+</body>
+</html>
